@@ -1,0 +1,68 @@
+[
+  {
+    "id": "gp1",
+    "name": "Monthly Pro Access",
+    "category": "Memberships",
+    "price": 2000,
+    "duration": "1 Month",
+    "description": "Full floor access to imported strength machines, Olympic lifting platforms, cardio zone, and steam lockers.",
+    "image_url": "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800&q=80",
+    "badge": "Flexible",
+    "is_available": true
+  },
+  {
+    "id": "gp2",
+    "name": "12-Week Transformation Pass",
+    "category": "Memberships",
+    "price": 5200,
+    "duration": "3 Months",
+    "description": "Quarterly membership + 2 InBody composition scans + tailored Indian macro diet guide.",
+    "image_url": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=800&q=80",
+    "badge": "Most Popular",
+    "is_available": true
+  },
+  {
+    "id": "gp3",
+    "name": "Annual Titan Black Pass",
+    "category": "Memberships",
+    "price": 15999,
+    "duration": "12 Months",
+    "description": "12 months unlimited access, steam & ice recovery access, and 2 complimentary personal coaching sessions.",
+    "image_url": "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=800&q=80",
+    "badge": "Best Value",
+    "is_available": true
+  },
+  {
+    "id": "gp4",
+    "name": "1-on-1 Dedicated Coaching",
+    "category": "Personal Training",
+    "price": 6500,
+    "duration": "12 Sessions",
+    "description": "Dedicated coach for progressive strength, posture correction, and weekly accountability check-ins.",
+    "image_url": "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=800&q=80",
+    "badge": "1-on-1",
+    "is_available": true
+  },
+  {
+    "id": "gp5",
+    "name": "Gold Standard Whey Isolate (2kg)",
+    "category": "Supplements & Gear",
+    "price": 4600,
+    "duration": "64 Servings",
+    "description": "Authentic lab-verified whey isolate (27g protein/scoop). Zero added sugar, instant mixability.",
+    "image_url": "https://images.unsplash.com/photo-1593095948071-474c5cc2989d?auto=format&fit=crop&w=800&q=80",
+    "badge": "Authentic Seal",
+    "is_available": true
+  },
+  {
+    "id": "gp6",
+    "name": "Micronized Creatine + Shaker Combo",
+    "category": "Supplements & Gear",
+    "price": 1350,
+    "duration": "83 Servings",
+    "description": "100% pure Creatine Monohydrate paired with a heavy-duty Titan steel shaker.",
+    "image_url": "https://images.unsplash.com/photo-1546483875-ad9014c88eba?auto=format&fit=crop&w=800&q=80",
+    "badge": "Strength Stack",
+    "is_available": true
+  }
+]

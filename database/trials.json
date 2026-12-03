@@ -1,0 +1,22 @@
+[
+  {
+    "id": "TR-101",
+    "name": "Gurpreet Singh",
+    "phone": "+91 98150 22334",
+    "goal": "Fat Loss",
+    "trial_date": "2026-12-04",
+    "slot": "Evening (6:00 PM)",
+    "status": "New Lead",
+    "created_at": "2026-12-03T07:20:00.000Z"
+  },
+  {
+    "id": "TR-102",
+    "name": "Ananya Verma",
+    "phone": "+91 98762 99881",
+    "goal": "Muscle Gain",
+    "trial_date": "2026-12-05",
+    "slot": "Morning (7:00 AM)",
+    "status": "Trial Booked",
+    "created_at": "2026-12-03T07:45:00.000Z"
+  }
+]
