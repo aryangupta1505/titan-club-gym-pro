@@ -1,4 +1,5 @@
 import fs from "fs/promises";
+import os from "os";
 import path from "path";
 
 export interface GymProItem {
@@ -72,22 +73,30 @@ async function supabaseRequest<T>(
 }
 
 const DB_DIR = path.resolve(process.cwd(), "..", "database");
-const PLANS_PATH = path.join(DB_DIR, "plans.json");
-const COACHES_PATH = path.join(DB_DIR, "coaches.json");
-const TRIALS_PATH = path.join(DB_DIR, "trials.json");
-const SETTINGS_PATH = path.join(DB_DIR, "settings.json");
+const TMP_DB_DIR = path.join(os.tmpdir(), "titan-club-db");
 
-async function readJson<T>(filePath: string, fallback: T): Promise<T> {
+async function readJson<T>(fileName: string, fallback: T): Promise<T> {
   try {
-    const raw = await fs.readFile(filePath, "utf-8");
-    return JSON.parse(raw) as T;
+    const tmpRaw = await fs.readFile(path.join(TMP_DB_DIR, fileName), "utf-8");
+    return JSON.parse(tmpRaw) as T;
   } catch {
-    return fallback;
+    try {
+      const raw = await fs.readFile(path.join(DB_DIR, fileName), "utf-8");
+      return JSON.parse(raw) as T;
+    } catch {
+      return fallback;
+    }
   }
 }
 
-async function writeJson<T>(filePath: string, data: T): Promise<void> {
-  await fs.writeFile(filePath, JSON.stringify(data, null, 2), "utf-8");
+async function writeJson<T>(fileName: string, data: T): Promise<void> {
+  const serialized = JSON.stringify(data, null, 2);
+  try {
+    await fs.writeFile(path.join(DB_DIR, fileName), serialized, "utf-8");
+  } catch {
+    await fs.mkdir(TMP_DB_DIR, { recursive: true });
+    await fs.writeFile(path.join(TMP_DB_DIR, fileName), serialized, "utf-8");
+  }
 }
 
 export async function getGymItems(): Promise<GymProItem[]> {
@@ -95,7 +104,7 @@ export async function getGymItems(): Promise<GymProItem[]> {
     "gym_items?select=*&order=created_at.desc"
   );
   if (remote) return remote;
-  return readJson<GymProItem[]>(PLANS_PATH, []);
+  return readJson<GymProItem[]>("plans.json", []);
 }
 
 export async function addGymItem(
@@ -121,10 +130,10 @@ export async function addGymItem(
   });
   if (remote && remote[0]) return remote[0];
 
-  const items = await readJson<GymProItem[]>(PLANS_PATH, []);
+  const items = await getGymItems();
   const created: GymProItem = { id: Date.now().toString(), ...payload };
   items.unshift(created);
-  await writeJson(PLANS_PATH, items);
+  await writeJson("plans.json", items);
   return created;
 }
 
@@ -142,7 +151,7 @@ export async function updateGymItem(
   );
   if (remote && remote[0]) return remote[0];
 
-  const items = await readJson<GymProItem[]>(PLANS_PATH, []);
+  const items = await getGymItems();
   const idx = items.findIndex((i) => i.id === id);
   if (idx === -1) return null;
   const current = items[idx];
@@ -152,7 +161,7 @@ export async function updateGymItem(
     price: updates.price !== undefined ? Number(updates.price) : current.price,
   };
   items[idx] = updated;
-  await writeJson(PLANS_PATH, items);
+  await writeJson("plans.json", items);
   return updated;
 }
 
@@ -165,10 +174,10 @@ export async function deleteGymItem(id: string): Promise<boolean> {
     if (res) return true;
   }
 
-  const items = await readJson<GymProItem[]>(PLANS_PATH, []);
+  const items = await getGymItems();
   const filtered = items.filter((i) => i.id !== id);
   if (filtered.length === items.length) return false;
-  await writeJson(PLANS_PATH, filtered);
+  await writeJson("plans.json", filtered);
   return true;
 }
 
@@ -177,7 +186,7 @@ export async function getCoaches(): Promise<Coach[]> {
     "coaches?select=*&order=created_at.asc"
   );
   if (remote) return remote;
-  return readJson<Coach[]>(COACHES_PATH, []);
+  return readJson<Coach[]>("coaches.json", []);
 }
 
 export async function addCoach(input: Omit<Coach, "id">): Promise<Coach> {
@@ -198,10 +207,10 @@ export async function addCoach(input: Omit<Coach, "id">): Promise<Coach> {
   });
   if (remote && remote[0]) return remote[0];
 
-  const coaches = await readJson<Coach[]>(COACHES_PATH, []);
+  const coaches = await getCoaches();
   const created: Coach = { id: Date.now().toString(), ...payload };
   coaches.push(created);
-  await writeJson(COACHES_PATH, coaches);
+  await writeJson("coaches.json", coaches);
   return created;
 }
 
@@ -214,10 +223,10 @@ export async function deleteCoach(id: string): Promise<boolean> {
     if (res) return true;
   }
 
-  const coaches = await readJson<Coach[]>(COACHES_PATH, []);
+  const coaches = await getCoaches();
   const filtered = coaches.filter((c) => c.id !== id);
   if (filtered.length === coaches.length) return false;
-  await writeJson(COACHES_PATH, filtered);
+  await writeJson("coaches.json", filtered);
   return true;
 }
 
@@ -226,7 +235,7 @@ export async function getTrialLeads(): Promise<TrialLead[]> {
     "trial_leads?select=*&order=created_at.desc"
   );
   if (remote) return remote;
-  return readJson<TrialLead[]>(TRIALS_PATH, []);
+  return readJson<TrialLead[]>("trials.json", []);
 }
 
 export async function createTrialLead(
@@ -248,14 +257,14 @@ export async function createTrialLead(
   });
   if (remote && remote[0]) return remote[0];
 
-  const leads = await readJson<TrialLead[]>(TRIALS_PATH, []);
+  const leads = await getTrialLeads();
   const created: TrialLead = {
     id: "TR-" + Date.now().toString().slice(-4),
     ...payload,
     created_at: new Date().toISOString(),
   };
   leads.unshift(created);
-  await writeJson(TRIALS_PATH, leads);
+  await writeJson("trials.json", leads);
   return created;
 }
 
@@ -273,11 +282,11 @@ export async function updateTrialLeadStatus(
   );
   if (remote && remote[0]) return remote[0];
 
-  const leads = await readJson<TrialLead[]>(TRIALS_PATH, []);
+  const leads = await getTrialLeads();
   const idx = leads.findIndex((l) => l.id === id);
   if (idx === -1) return null;
   leads[idx] = { ...leads[idx], status };
-  await writeJson(TRIALS_PATH, leads);
+  await writeJson("trials.json", leads);
   return leads[idx];
 }
 
@@ -287,7 +296,7 @@ export async function getGymSettings(): Promise<GymSettings> {
   );
   if (remote && remote[0]) return remote[0];
 
-  return readJson<GymSettings>(SETTINGS_PATH, {
+  return readJson<GymSettings>("settings.json", {
     promo_banner:
       "Winter Transformation Offer • Zero Joining Fee + Free InBody Scan",
     is_open_now: true,
@@ -310,6 +319,6 @@ export async function updateGymSettings(
   );
   if (remote && remote[0]) return remote[0];
 
-  await writeJson(SETTINGS_PATH, next);
+  await writeJson("settings.json", next);
   return next;
 }

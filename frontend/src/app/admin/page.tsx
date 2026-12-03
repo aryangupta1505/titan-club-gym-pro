@@ -15,6 +15,8 @@ import {
   MessageCircle,
   Sparkles,
   Download,
+  Pencil,
+  X,
 } from "lucide-react";
 import type {
   Coach,
@@ -40,7 +42,9 @@ export default function TitanProAdminPage() {
 
   const [tab, setTab] = useState<Tab>("leads");
   const [leads, setLeads] = useState<TrialLead[]>([]);
+  const [leadFilter, setLeadFilter] = useState<string>("All");
   const [items, setItems] = useState<GymProItem[]>([]);
+  const [editingItem, setEditingItem] = useState<GymProItem | null>(null);
   const [coaches, setCoaches] = useState<Coach[]>([]);
   const [settings, setSettings] = useState<GymSettings>({
     promo_banner: "",
@@ -177,6 +181,28 @@ export default function TitanProAdminPage() {
     if (res.ok) {
       await loadAll();
       notify("Price updated live!");
+    }
+  }
+
+  async function handleSaveEditedItem(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingItem) return;
+    const res = await fetch(`/api/plans/${editingItem.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: editingItem.name,
+        category: editingItem.category,
+        price: Number(editingItem.price),
+        duration: editingItem.duration,
+        badge: editingItem.badge,
+        description: editingItem.description,
+      }),
+    });
+    if (res.ok) {
+      setEditingItem(null);
+      await loadAll();
+      notify("Plan details updated!");
     }
   }
 
@@ -349,6 +375,10 @@ export default function TitanProAdminPage() {
   }
 
   const newLeadsCount = leads.filter((l) => l.status === "New Lead").length;
+  const visibleLeads =
+    leadFilter === "All"
+      ? leads
+      : leads.filter((l) => l.status === leadFilter);
 
   return (
     <div className="min-h-screen bg-obsidian text-crisp">
@@ -473,8 +503,27 @@ export default function TitanProAdminPage() {
               </button>
             </div>
 
+            <div className="flex flex-wrap gap-2 mb-5">
+              {["All", "New Lead", "Trial Booked", "Joined", "Closed"].map(
+                (st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setLeadFilter(st)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                      leadFilter === st
+                        ? "bg-gold text-obsidian"
+                        : "bg-obsidian text-ash border border-white/10"
+                    }`}
+                  >
+                    {st}
+                  </button>
+                )
+              )}
+            </div>
+
             <div className="space-y-4">
-              {leads.map((l) => (
+              {visibleLeads.map((l) => (
                 <div
                   key={l.id}
                   className="p-4 rounded-2xl bg-obsidian border border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4"
@@ -706,6 +755,14 @@ export default function TitanProAdminPage() {
 
                       <button
                         type="button"
+                        onClick={() => setEditingItem(item)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-obsidian border border-white/15 hover:border-gold text-xs font-semibold text-crisp"
+                      >
+                        <Pencil className="w-3.5 h-3.5 text-gold" /> Edit
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => handleTogglePlan(item)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
                           item.is_available
@@ -892,6 +949,113 @@ export default function TitanProAdminPage() {
           </section>
         )}
       </main>
+
+      {editingItem && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setEditingItem(null)}
+        >
+          <form
+            onSubmit={handleSaveEditedItem}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl bg-carbon border border-white/15 rounded-3xl p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <h3 className="text-lg font-bold">Edit Plan / Supplement</h3>
+              <button
+                type="button"
+                onClick={() => setEditingItem(null)}
+                className="p-1.5 rounded-lg hover:bg-white/10"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-ash mb-1">Name</label>
+                <input
+                  type="text"
+                  required
+                  value={editingItem.name}
+                  onChange={(e) =>
+                    setEditingItem({ ...editingItem, name: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-ash mb-1">Price (₹)</label>
+                <input
+                  type="number"
+                  required
+                  min={0}
+                  value={editingItem.price}
+                  onChange={(e) =>
+                    setEditingItem({
+                      ...editingItem,
+                      price: Number(e.target.value),
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-ash mb-1">Duration / Pack</label>
+                <input
+                  type="text"
+                  value={editingItem.duration}
+                  onChange={(e) =>
+                    setEditingItem({ ...editingItem, duration: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-ash mb-1">Badge</label>
+                <input
+                  type="text"
+                  value={editingItem.badge}
+                  onChange={(e) =>
+                    setEditingItem({ ...editingItem, badge: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-sm"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs text-ash mb-1">Description</label>
+                <input
+                  type="text"
+                  value={editingItem.description}
+                  onChange={(e) =>
+                    setEditingItem({
+                      ...editingItem,
+                      description: e.target.value,
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingItem(null)}
+                className="px-4 py-2 rounded-xl bg-obsidian text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-xl bg-gold hover:bg-goldHover text-obsidian text-xs font-bold"
+              >
+                Save Changes
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
